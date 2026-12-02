@@ -19,6 +19,10 @@ Open [http://127.0.0.1:8000](http://127.0.0.1:8000). Browser microphone recordin
 python -m pytest -q
 ```
 
+## Run in Google Colab
+
+Download [CareerBridge-Colab.ipynb](CareerBridge-Colab.ipynb), open it in [Google Colab](https://colab.research.google.com/), and select **Runtime → Run all**. The notebook embeds the project and synthetic materials. It includes an inline report, a mentor approval walkthrough, and an optional browser preview.
+
 ## Walk through the sample
 
 1. Select **Open sample attempt** from the overview. The synthetic Junior Data Analyst packet includes a resume, two screenshots, an approximately two-minute recording and a prepared transcript. SQL and Python have supporting evidence, Tableau is weakly supported, and machine learning is unsupported. Excel and statistics are example job gaps.
