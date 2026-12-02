@@ -1,0 +1,4 @@
+Retail reporting pipeline
+Built a SQL query using JOIN and GROUP BY
+Cleaned 12,400 rows in Python and removed duplicates
+Validated weekly sales totals against store exports

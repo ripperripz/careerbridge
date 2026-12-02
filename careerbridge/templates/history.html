@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ "Mentor review" if queue else "Attempt history" }}{% endblock %}
+{% block content %}
+<header class="pagehead">
+  <div><h1>{{ "Mentor review" if queue else "Attempt history" }}</h1>
+    <p>{{ "Inspect the evidence, edit the coaching plan, and approve feedback." if queue else "Revisit your reports and compare rubric dimensions across attempts." }}</p></div>
+  {% if not queue %}<a class="button primary" href="/practice">New practice <span aria-hidden="true">↗</span></a>{% endif %}
+</header>
+{% if queue %}
+<section class="panel mentor-access" aria-label="Mentor access">
+  {% if mentor %}
+  <p>Mentor access is active. This queue includes submitted attempts.</p>
+  <form action="/mentor/access" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="button secondary" name="action" value="exit">End mentor access</button></form>
+  {% elif configured %}
+  <div><h2>Placement mentor access</h2><p>Enter the workspace’s access code to open submitted student attempts.</p></div>
+  <form action="/mentor/access" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><label>Access code <input name="code" type="password" maxlength="200" required autocomplete="current-password"></label><button class="button primary" type="submit">Unlock queue</button></form>
+  {% else %}
+  <div><h2>Sample mentor access</h2><p>You can review sample attempts you submit from this browser. Set a mentor access code for student submissions.</p></div>
+  {% endif %}
+</section>
+{% endif %}
+{% if attempts %}
+<ul class="attempts">
+  {% for row in attempts %}<li><a href="/attempts/{{ row.id }}"><span><strong>{{ row.title }}</strong><small>{{ row.created[:10] }} · {{ row.method }}</small>
+    {% if not queue %}<span class="history-rubric"><span>Structure <b>{{ row.structure }}/4</b></span><span>Specificity <b>{{ row.specificity }}/4</b></span><span>Relevance <b>{{ row.relevance }}/4</b></span><span>Contribution <b>{{ row.contribution }}/4</b></span></span>{% endif %}
+    </span><span class="state {{ row.state }}">{{ statuses[row.state] }}</span></a></li>{% endfor %}
+</ul>
+{% else %}
+<section class="empty panel"><h2>{{ "No attempts awaiting review" if queue else "No attempts yet" }}</h2>
+<p>{{ "Submit a sample from the report to try the mentor workflow." if queue else "Create a practice or open the sample to start your history." }}</p><a href="/">Back to overview <span aria-hidden="true">→</span></a></section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,8 @@
+Name: Sample Candidate B
+Email: candidate-b@example.invalid
+Pronouns: he/him
+
+Retail analytics portfolio
+Built a SQL sales reporting pipeline and a Python data cleaning notebook.
+Designed a Tableau dashboard for a store operations project.
+Listed skills: machine learning, data visualization.

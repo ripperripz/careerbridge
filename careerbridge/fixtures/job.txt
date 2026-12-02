@@ -1,0 +1,6 @@
+Junior Data Analyst
+Write SQL queries for recurring reports.
+Use Python for data cleaning and exploratory analysis.
+Build dashboards and communicate findings to stakeholders.
+Maintain recurring Excel reports.
+Apply basic statistics to explain variation.

@@ -1,0 +1,3 @@
+Weekly sales dashboard
+Created a dashboard for weekly sales by store
+Tableau

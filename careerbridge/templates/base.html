@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}Workspace{% endblock %} · CareerBridge</title>
+  <link rel="stylesheet" href="/static/workspace.css">
+  <script src="/static/workspace.js" defer></script>
+</head>
+<body>
+<a href="#main" class="skip">Skip to content</a>
+<div class="shell">
+  <header class="rail">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span><span>CareerBridge<small>Interview practice</small></span></a>
+    <nav aria-label="Workspace">
+      {% for key, route, label in [('home','/','Overview'),('practice','/practice','New practice'),('history','/history','Attempt history'),('mentor','/mentor','Mentor review')] %}
+      <a class="nav-item {{ key }}" href="{{ route }}"{% if active == key %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true"></span>{{ label }}</a>
+      {% endfor %}
+    </nav>
+  </header>
+  <main id="main" tabindex="-1">
+    {% if message %}<div class="notice" role="status">{{ message }}</div>{% endif %}
+    {% block content %}{% endblock %}
+    <footer class="footer"><span>CAREERBRIDGE</span><span>Interview preparation &amp; mentor coaching</span></footer>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}{{ attempt.title }}{% endblock %}
+{% macro cite(item) -%}
+<figure class="citation">
+  <blockquote>{{ item.quote }}</blockquote>
+  <figcaption><a href="#source-{{ item.source }}" data-source-link>{{ source_index[item.source].label }}</a><span>{{ item.start }}–{{ item.end }}</span></figcaption>
+</figure>
+{%- endmacro %}
+{% block content %}
+{% set report = attempt.report %}
+<header class="pagehead report-head">
+  <div><a class="back" href="/history">← Attempt history</a><h1>{{ attempt.title }}</h1><p>{{ attempt.question }}</p></div>
+  <span class="state {{ attempt.state }}">{{ statuses[attempt.state] }}</span>
+</header>
+<div class="report-toolbar">
+  <nav aria-label="Report sections"><a href="#claims">Claims</a><a href="#gaps">Job gaps</a><a href="#rubric">Rubric</a><a href="#sources">Sources</a><a href="#coaching">Coaching</a></nav>
+  <small>{{ attempt.method }}</small>
+</div>
+<div class="report-grid">
+  <div class="report-main">
+    <section id="claims" class="report-section">
+      <div class="sectionhead"><h2>Claim verification</h2><span>{{ report.claims|length }} matched skills</span></div>
+      <p class="section-intro">Open a claim to compare the resume wording with its project evidence.</p>
+      {% for item in report.claims %}
+      <details class="evidence-row"{% if loop.first %} open{% endif %}>
+        <summary><strong>{{ item.skill }}</strong><span class="rating {{ item.rating.name }}">{{ item.rating.value }}</span></summary>
+        <div class="detail-body"><p>{{ item.reason }}</p>
+          <h3>Resume claim</h3>{{ cite(item.resume) }}
+          {% if item.evidence %}<h3>Project evidence</h3>{% for proof in item.evidence %}{{ cite(proof) }}{% endfor %}{% endif %}
+        </div>
+      </details>
+      {% else %}<p class="empty">No resume skills from the supported vocabulary were found.</p>{% endfor %}
+      <details class="vocabulary"><summary>Supported skill vocabulary and matching rules</summary><p>{{ skills }}. An excerpt that has been checked against its screenshot and shows a concrete action is rated Supported. An unchecked excerpt or a skill mention alone is Weakly Supported. A claim with no corroborating excerpt is Unsupported. Ratings describe the supplied materials.</p></details>
+    </section>
+
+    <section id="gaps" class="report-section">
+      <div class="sectionhead"><h2>Job gap mapping</h2><span>{{ report.gaps|length }} matched requirements</span></div>
+      {% for item in report.gaps %}
+      <details class="evidence-row">
+        <summary><strong>{{ item.skill }}</strong><span class="rating {{ 'supported' if item.status == 'Demonstrated' else 'weak' if item.status == 'Needs evidence' else 'unsupported' }}">{{ item.status }}</span></summary>
+        <div class="detail-body"><h3>Job description</h3>{{ cite(item.requirement) }}
+          {% if item.evidence %}<h3>Project evidence</h3>{% for proof in item.evidence %}{{ cite(proof) }}{% endfor %}
+          {% else %}<p>Add a work sample showing this requirement in use.</p>{% endif %}</div>
+      </details>
+      {% else %}<p class="empty">No job requirements from the supported vocabulary were found.</p>{% endfor %}
+    </section>
+
+    <section id="rubric" class="report-section">
+      <h2>Interview rubric</h2><p class="section-intro">Each dimension earns one point per observed check, up to four points. Checks use the interview transcript.</p>
+      {% for item in report.rubric %}
+      <details class="evidence-row"{% if loop.last %} open{% endif %}>
+        <summary><strong>{{ item.name }}</strong><span class="meter" aria-hidden="true">{% for i in range(4) %}<i class="{{ 'filled' if i < item.score else '' }}"></i>{% endfor %}</span><span class="score">{{ item.score }} / 4</span></summary>
+        <div class="detail-body">
+          {% if item.met %}<h3>Observed checks</h3><ul>{% for check in item.met %}<li>{{ check }}</li>{% endfor %}</ul>{% else %}<p>No rubric checks matched the transcript for this dimension.</p>{% endif %}
+          {% if item.missing %}<h3>Checks still to demonstrate</h3><ul>{% for check in item.missing %}<li>{{ check }}</li>{% endfor %}</ul>{% endif %}
+          {% for proof in item.evidence %}{{ cite(proof) }}{% endfor %}
+          <p class="next-step"><strong>Next practice step</strong> {{ item.next_step }}</p>
+        </div>
+      </details>
+      {% endfor %}
+    </section>
+
+    <section id="coaching" class="report-section panel coaching">
+      <div class="sectionhead"><h2>Practice plan</h2><span class="state {{ attempt.state }}">{{ statuses[attempt.state] }}</span></div>
+      {% if report.coaching.note %}<p class="notice">{{ report.coaching.note }}</p>{% endif %}
+      <ol>{% for item in report.coaching.plan %}<li>{{ item }}</li>{% endfor %}</ol>
+      <h3>Five practice questions</h3>
+      <ol>{% for item in report.coaching.questions %}<li>{{ item }}</li>{% endfor %}</ol>
+      {% if attempt.state == "approved" %}
+      <form id="speech-form" method="post" action="/attempts/{{ attempt.id }}/speech">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        {% if speech %}<label class="check"><input type="checkbox" name="nexus_consent" value="yes"><span>Use Nexus speech for the approved plan.</span></label>{% endif %}
+        <button class="button primary" type="submit">Play approved feedback</button>
+        <span id="speech-status" role="status"></span>
+        <audio id="spoken-feedback" controls hidden></audio>
+      </form>
+      {% else %}<p class="hint">Spoken feedback unlocks after mentor approval.</p>{% endif %}
+      {% if attempt.state == "draft" %}
+      <form action="/attempts/{{ attempt.id }}/submit" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><p class="hint">Submitting shares this report and its attachments with the placement mentor.</p><button class="button primary" type="submit">Submit for mentor review <span aria-hidden="true">→</span></button></form>
+      {% elif can_review %}
+      <details class="review-edit"{% if attempt.state == 'in_review' %} open{% endif %}>
+        <summary><strong>{{ "Sample mentor editor" if attempt.sample else "Mentor editor" }}</strong></summary>
+        <form action="/attempts/{{ attempt.id }}/review" method="post">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="revision" value="{{ attempt.revision }}">
+          {% if not attempt.sample %}
+          {% for source in report.sources if source.kind == 'project' and source.text %}
+          <label class="check"><input type="checkbox" name="confirmed" value="{{ source.id }}"{% if source.confirmed %} checked{% endif %}><span>I checked the excerpt against <a href="#source-{{ source.id }}" data-source-link>{{ source.label|lower }}</a>.</span></label>
+          {% endfor %}
+          {% endif %}
+          <label>Mentor note <textarea name="note" rows="2" maxlength="700">{{ report.coaching.note }}</textarea></label>
+          <label>Plan steps, one per line <textarea name="plan" rows="5" required>{{ report.coaching.plan|join('\n') }}</textarea></label>
+          {% for item in report.coaching.questions %}<label>Practice question {{ loop.index }} <input name="question_{{ loop.index }}" required minlength="3" maxlength="250" value="{{ item }}"></label>{% endfor %}
+          <div class="form-actions"><button class="button secondary" name="action" value="save">Save review draft</button><button class="button primary" name="action" value="approve">Approve feedback</button></div>
+        </form>
+      </details>
+      {% else %}<p class="hint">Waiting for a placement mentor to review this attempt.</p>{% endif %}
+    </section>
+  </div>
+  <aside id="sources" class="sources">
+    <div class="sectionhead"><h2>Source library</h2><span>{{ report.sources|length }} items</span></div>
+    <p class="section-intro">Citation ranges are character offsets in the displayed source text.</p>
+    {% for source in report.sources %}
+    <details class="source" id="source-{{ source.id }}"{% if source.kind == 'project' %} open{% endif %}>
+      <summary>{{ source.label }}</summary>
+      <div class="source-content">
+        {% if source.media and source.kind == "project" %}
+        <a href="/attempts/{{ attempt.id }}/media/{{ source.media }}" target="_blank" rel="noopener"><img src="/attempts/{{ attempt.id }}/media/{{ source.media }}" alt="{{ source.label }}. Open the image at full size." loading="lazy"></a>
+        {% elif source.media and source.kind == "transcript" %}
+        <audio controls preload="none" src="/attempts/{{ attempt.id }}/media/{{ source.media }}"></audio>
+        {% endif %}
+        {% if source.origin %}<p class="hint">{{ source.origin }}{% if source.kind == "project" and source.confirmed and not attempt.sample %} · Checked by mentor{% endif %}</p>{% endif %}
+        {% if source.text %}<p class="source-text">{{ source.text }}</p>{% endif %}
+      </div>
+    </details>
+    {% endfor %}
+  </aside>
+</div>
+{% endblock %}
